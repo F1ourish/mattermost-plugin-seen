@@ -15,7 +15,7 @@ Plugin ID: `ru.internal.mattermost.seen`. The ID is retained for installation an
 
 ## Release status
 
-[Seen 1.1.5](https://github.com/F1ourish/mattermost-plugin-seen/releases/tag/v1.1.5) hides the explanation of client coverage by default. Select **Details** in the preview or full viewer list to read it. The indicator stays beside the lower right corner of the last uploaded file and moves below the frame in a narrow pane. Receipt collection and server binaries are unchanged from 1.1.4. The release candidate passed a manual UI check. Live authorization, load and failover tests remain separate deployment checks.
+[Seen 1.1.5](https://github.com/F1ourish/mattermost-plugin-seen/releases/tag/v1.1.5) hides the explanation of client coverage by default. Select **Details** in the preview or full viewer list to read it. The indicator stays beside the lower right corner of the last uploaded file and moves below the frame in a narrow pane. The server uses Go 1.26.12 and x/net 0.64.0. Receipt collection and the storage format are unchanged. The release candidate passed a manual UI check. Live authorization, load and failover tests remain separate deployment checks.
 
 Target server: Mattermost 11.10.x; manifest minimum: 11.10.0. Server executables are supplied for Linux amd64 and arm64. Other server versions require validation. Mobile receipt collection and Connected Workspaces receipt synchronization are not supported.
 
@@ -81,7 +81,7 @@ No system database migration is required. Existing receipt documents remain read
 
 ## Build and checks
 
-Build prerequisites: Linux, Go 1.26.10, Node.js 24.19.0, npm 11.9.0, Python 3, GNU tar/gzip, make and a C compiler for race tests. Go and npm dependencies are pinned. The release script pins GOTOOLCHAIN=go1.26.10; an offline environment needs that compiler and the dependency cache prepared in advance.
+Build prerequisites: Linux, Go 1.26.12, Node.js 24.19.0, npm 11.9.0, Python 3, GNU tar/gzip, make and a C compiler for race tests. Go and npm dependencies are pinned. The release script pins GOTOOLCHAIN=go1.26.12; an offline environment needs that compiler and the dependency cache prepared in advance.
 
 ```sh
 make dist

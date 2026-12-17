@@ -14,7 +14,9 @@ If private reporting is unavailable, request a private reporting channel without
 
 ## Supported scope
 
-Version 1.1.4 updated the pinned release compiler to Go 1.26.10 for GO-2026-6809 and golang.org/x/net to 0.62.0 for GO-2026-6866/GO-2026-6860, identified by CI on 2026-10-30. The npm lockfile also updates the transitive lint dependency Zod to 4.6.7 for GHSA-mrhx-c7xc-m3w5; this development dependency is not shipped in the web bundle. Versions 1.1.1-1.1.3 were built with Go 1.26.9/x/net 0.60.0 and retain those newly reported Go findings. Version 1.1.5 uses the same server binaries. See [release readiness](docs/release-readiness.md) and [the 1.1.5 notes](docs/release-1.1.5.md). Use the successful CI run for the release commit for scan results. Historical code and documentation reviews do not claim live gateway or HA acceptance. A long-term support policy and patch response timeline have not been established. Review status is not a guarantee that all vulnerabilities have been found.
+Version 1.1.5 rebuilds both Linux executables with Go 1.26.12 and golang.org/x/net 0.64.0. The first 1.1.5 branch scan reported [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051), [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) and [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859) at symbol level with the 1.1.4 toolchain and dependencies. Prefer 1.1.5 over the older installers. ESLint, typescript-eslint and their lockfile dependencies were updated to address npm audit findings in development tooling. The browser bundle is unchanged from 1.1.5-rc.2.
+
+See [release readiness](docs/release-readiness.md) and [the 1.1.5 notes](docs/release-1.1.5.md). Use the successful CI run for the release commit for scan results. A long-term support policy and patch response timeline have not been established. Review status is not a guarantee that all vulnerabilities have been found.
 
 Security-relevant behavior includes:
 

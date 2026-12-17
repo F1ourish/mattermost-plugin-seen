@@ -12,11 +12,11 @@ from urllib.parse import unquote, urlsplit
 
 VERSION = '1.1.5'
 PLUGIN_ID = 'ru.internal.mattermost.seen'
-# Backend hashes pin the Go 1.26.10/x/net 0.62.0 rebuild for 1.1.4.
+# Backend hashes pin the Go 1.26.12/x/net 0.64.0 rebuild for 1.1.5.
 # Web bundle hash is pinned to the viewer details and attachment fixes for 1.1.5.
 RUNTIME_SHA256 = {
-    'server/dist/plugin-linux-amd64': 'f4d2b2383f6f35609a53f44f7f233e1bb0457fa0537e418a8dd7f69d83d2ed2e',
-    'server/dist/plugin-linux-arm64': '7c89082cc600701d552736f111b9ff53efaea081e15ef3a4ea97c9cba3b16dbe',
+    'server/dist/plugin-linux-amd64': '78c41df13293de61e412aae487f246217f6f49fbedf3f5f58309b14ce6e9036f',
+    'server/dist/plugin-linux-arm64': '39a6f1d673bb2a6d6a93abde15528062a74c26809de96d6280544c7faf1810c8',
     'webapp/dist/main.js': '99794bb56d7f3bbb318a8e1219d6ef9a34bfe9b06f0f91fd0bacf95f9c13381e',
 }
 
@@ -108,8 +108,8 @@ def validate_package(path):
         'archive': path.name,
         'archive_sha256': digest(path),
         'backend_source_unchanged_from': '1.1.4',
-        'backend_change_scope': 'Same Linux binaries as the 1.1.4 package',
-        'go_toolchain': 'go1.26.10',
+        'backend_change_scope': 'Linux amd64 and arm64 rebuilt with Go 1.26.12 and x/net 0.64.0',
+        'go_toolchain': 'go1.26.12',
         'frontend_change_scope': 'Collapse client coverage details in viewer panels, position receipts after files and avoid redundant locale updates',
         'runtime_files_sha256': actual_runtime,
         'relative_links_checked': link_count,

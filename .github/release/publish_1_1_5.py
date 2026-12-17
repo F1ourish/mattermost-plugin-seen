@@ -22,7 +22,7 @@ VERSION = '1.1.5'
 TAG = 'v' + VERSION
 PLUGIN_ID = 'ru.internal.mattermost.seen'
 ARCHIVE = PLUGIN_ID + '-' + VERSION + '.tar.gz'
-APPROVED_SHA256 = '57c26ad72e0fa33b5ede0a3462dea386109caefc40ed7622afc464f63e3de074'
+APPROVED_SHA256 = '18d8b72e99a3219b9e6a119b151f13d7eb71fb16561ddb5c05367c2f9000476c'
 
 
 def run(*args, input_text=None):

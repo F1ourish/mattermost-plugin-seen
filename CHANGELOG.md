@@ -5,7 +5,9 @@
 - Place the viewing indicator at the lower right of the last uploaded image, gallery or file card. Move it below the frame in a narrow pane and recalculate after resizing, collapse or preview replacement.
 - Show the Web/Desktop explanation on demand via Details in the preview and full list. Support mouse and keyboard interaction in English and Russian. Keep the note open during a refresh and collapse it on reopening.
 - Restore the indicator when author data changes and avoid redundant locale updates.
-- Add browser coverage for attachment placement, viewer panels and keyboard navigation. Retain the 1.1.4 server binaries, plugin ID, storage format, access rules and first-view timestamps.
+- Add browser coverage for attachment placement, viewer panels and keyboard navigation. Retain the plugin ID, storage format, access rules and first-view timestamps.
+- Rebuild Linux amd64 and arm64 with Go 1.26.12 and x/net 0.64.0 following GO-2026-7051, GO-2026-7052 and GO-2026-6859 in the first CI run. Server application code is unchanged.
+- Update ESLint, typescript-eslint and their locked development dependencies for cross-spawn, minimatch and semver advisories. The browser bundle matches 1.1.5-rc.2.
 
 ## 1.1.4
 
