@@ -15,15 +15,13 @@ Plugin ID: `ru.internal.mattermost.seen`. The ID is retained for installation an
 
 ## Release status
 
-Candidate 1.1.4 fixes the viewing indicator moving before the message text after an edit, including adding a description before two links. The indicator returns to the end even when React preserves its paragraph. It also updates the release compiler to Go 1.26.10 and golang.org/x/net to 0.62.0 for the advisories found by CI on 2026-10-30. Backend source, receipt storage and viewport rules are unchanged. The Web/Desktop scope note and five-viewer preview/full-list dialog are retained. Live Mattermost and HA acceptance remain pending.
-
-CI builds and validates the exact commit with build, browser, security and package checks. Candidate 1.1.4 is available only from a successful CI artifact until separately published. The existing publication helpers are restricted to earlier versions and do not publish 1.1.4. See [Releases](https://github.com/F1ourish/mattermost-plugin-seen/releases) for published packages.
+[Seen 1.1.5](https://github.com/F1ourish/mattermost-plugin-seen/releases/tag/v1.1.5) hides the explanation of client coverage by default. Select **Details** in the preview or full viewer list to read it. The indicator stays beside the lower right corner of the last uploaded file and moves below the frame in a narrow pane. Receipt collection and server binaries are unchanged from 1.1.4. The release candidate passed a manual UI check. Live authorization, load and failover tests remain separate deployment checks.
 
 Target server: Mattermost 11.10.x; manifest minimum: 11.10.0. Server executables are supplied for Linux amd64 and arm64. Other server versions require validation. Mobile receipt collection and Connected Workspaces receipt synchronization are not supported.
 
 ## Project documentation
 
-See [documentation index](docs/README.md), [release readiness](docs/release-readiness.md), [operations](docs/operations.md), [API](docs/api.md), and [contributing](CONTRIBUTING.md). See [1.1.4 candidate notes](docs/release-1.1.4.md) for this fix and installation checks, [1.1.3 release notes](docs/release-1.1.3.md) for client coverage, and [1.1.1 release notes](docs/release-1.1.1.md) for the security update.
+See [documentation index](docs/README.md), [release readiness](docs/release-readiness.md), [operations](docs/operations.md), [API](docs/api.md), and [contributing](CONTRIBUTING.md). See [1.1.5 release notes](docs/release-1.1.5.md) for installation and rollback, [1.1.3 release notes](docs/release-1.1.3.md) for client coverage, and [1.1.1 release notes](docs/release-1.1.1.md) for the security update.
 
 ## Features
 
@@ -32,7 +30,7 @@ See [documentation index](docs/README.md), [release readiness](docs/release-read
 - Profile names use the Mattermost Redux store and native profile API, with the configured teammate name format and safe fallback.
 - The hover preview shows up to five viewers and a Show all action when more exist. The 460 px full-list dialog keeps its header fixed while its list scrolls. Compact viewer rows show a name and first-recorded time (today: Today, HH:mm; yesterday: Yesterday, HH:mm; earlier: dd.mm, HH:mm, with year when different); large lists load additional pages while scrolling.
 - Russian and English labels, keyboard interaction, theme variables, and background list refresh.
-- The indicator is placed near the end of ordinary message paragraphs, with an attachment fallback for unsupported layouts.
+- The indicator follows uploaded files or the final ordinary paragraph. Unrecognized layouts keep the standard plugin position.
 
 ## Observation and time semantics
 
@@ -74,8 +72,8 @@ Message deletion replaces the receipt document with a durable tombstone containi
 ## Installation and upgrade
 
 1. Back up the previous plugin package and settings; follow your deployment's data backup policy.
-2. Download the candidate from a successful CI run, verify its installer checksum and server architecture using the [1.1.4 notes](docs/release-1.1.4.md).
-3. Upload `ru.internal.mattermost.seen-1.1.4.tar.gz` through System Console plugin management as an update of the same plugin ID.
+2. Verify the installer checksum and server architecture. See the [release notes](docs/release-1.1.5.md).
+3. Upload `ru.internal.mattermost.seen-1.1.5.tar.gz` through System Console plugin management as an update of the same plugin ID.
 4. Confirm the displayed version, enabled state and settings. Reload clients.
 5. Validate with at least two test users before enabling wider use. Test denied access, duplicate views, offline/reconnect, both themes and the layouts you use.
 

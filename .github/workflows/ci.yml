@@ -6,6 +6,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     outputs:
+      plugin_version: ${{ steps.package.outputs.version }}
       package_sha256: ${{ steps.package.outputs.sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -38,6 +39,7 @@ jobs:
   prepare-release:
     needs: build
     if: >-
+      needs.build.outputs.plugin_version == '1.1.5' &&
       github.repository == 'F1ourish/mattermost-plugin-seen' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -46,16 +48,16 @@ jobs:
       contents: write
       actions: read
     concurrency:
-      group: seen-release-1.1.4
+      group: seen-release-1.1.5
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Publish owner-requested verified 1.1.4 release
+      - name: Publish owner-requested verified 1.1.5 release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ github.sha }}
           EXPECTED_TAR_SHA256: ${{ needs.build.outputs.package_sha256 }}
-        run: python3 .github/release/publish_1_1_4.py
+        run: python3 .github/release/publish_1_1_5.py

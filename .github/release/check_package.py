@@ -1,4 +1,4 @@
-"""Validate the 1.1.4 candidate archive; this does not authorize publication."""
+"""Validate the 1.1.5 candidate archive; this does not authorize publication."""
 
 import hashlib
 import json
@@ -10,14 +10,14 @@ import tarfile
 from urllib.parse import unquote, urlsplit
 
 
-VERSION = '1.1.4'
+VERSION = '1.1.5'
 PLUGIN_ID = 'ru.internal.mattermost.seen'
 # Backend hashes pin the Go 1.26.10/x/net 0.62.0 rebuild for 1.1.4.
-# Web bundle hash is pinned to the inline-placement fix for 1.1.4.
+# Web bundle hash is pinned to the viewer details and attachment fixes for 1.1.5.
 RUNTIME_SHA256 = {
     'server/dist/plugin-linux-amd64': 'f4d2b2383f6f35609a53f44f7f233e1bb0457fa0537e418a8dd7f69d83d2ed2e',
     'server/dist/plugin-linux-arm64': '7c89082cc600701d552736f111b9ff53efaea081e15ef3a4ea97c9cba3b16dbe',
-    'webapp/dist/main.js': '567fa7e7f10e2fb1d52f424008b5f3e8cc99c75078544cb1a8e749cb4e199ea7',
+    'webapp/dist/main.js': '99794bb56d7f3bbb318a8e1219d6ef9a34bfe9b06f0f91fd0bacf95f9c13381e',
 }
 
 
@@ -77,7 +77,7 @@ def validate_package(path):
         for relative, expected in RUNTIME_SHA256.items():
             actual = hashlib.sha256(read(relative)).hexdigest()
             if actual != expected:
-                raise RuntimeError('Runtime differs from pinned 1.1.4 package: ' + relative)
+                raise RuntimeError('Runtime differs from pinned 1.1.5 package: ' + relative)
             actual_runtime[relative] = actual
             if relative.startswith('server/') and regular[PLUGIN_ID + '/' + relative].mode & 0o777 != 0o755:
                 raise RuntimeError('Plugin binary must have executable mode 0755.')
@@ -107,15 +107,16 @@ def validate_package(path):
         'workflow_run_id': os.environ.get('GITHUB_RUN_ID', ''),
         'archive': path.name,
         'archive_sha256': digest(path),
-        'backend_source_unchanged_from': '1.1.3',
-        'backend_change_scope': 'Rebuilt with Go 1.26.10 and patched Go modules',
+        'backend_source_unchanged_from': '1.1.4',
+        'backend_change_scope': 'Same Linux binaries as the 1.1.4 package',
         'go_toolchain': 'go1.26.10',
-        'frontend_change_scope': 'Restore trailing inline receipt placement after message edits',
+        'frontend_change_scope': 'Collapse client coverage details in viewer panels, position receipts after files and avoid redundant locale updates',
         'runtime_files_sha256': actual_runtime,
         'relative_links_checked': link_count,
         'documents_and_licenses_checked': len(expected_files),
-        'live_mattermost_acceptance': 'NOT RUN',
-        'ha_acceptance': 'NOT RUN',
+        'manual_ui_check': '1.1.5-rc.2 accepted',
+        'live_mattermost_acceptance': 'Full gateway and authorization checks not confirmed',
+        'ha_acceptance': 'Not confirmed',
     }
 
 
@@ -127,6 +128,7 @@ def main():
     print(json.dumps(report, indent=2, sort_keys=True))
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+            stream.write('version=' + VERSION + '\n')
             stream.write('sha256=' + report['archive_sha256'] + '\n')
 
 

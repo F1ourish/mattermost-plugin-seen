@@ -1,5 +1,7 @@
 const en = {
   showAll: "Show all",
+  details: "Details",
+  hideDetails: "Hide",
   clientScope:
     "Only views from Web/Desktop are counted. Mobile app views are not tracked due to Mattermost mobile architecture.",
   today: "Today",
@@ -23,6 +25,8 @@ const en = {
 };
 const ru: typeof en = {
   showAll: "Показать всех",
+  details: "Подробнее",
+  hideDetails: "Скрыть",
   clientScope:
     "Учитываются только просмотры в Web/Desktop. Просмотры из мобильных приложений не учитываются из-за ограничений архитектуры Mattermost.",
   today: "Сегодня",

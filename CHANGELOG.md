@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.1.4 - unreleased candidate
+## 1.1.5 - 2026-12-17
+
+- Place the viewing indicator at the lower right of the last uploaded image, gallery or file card. Move it below the frame in a narrow pane and recalculate after resizing, collapse or preview replacement.
+- Show the Web/Desktop explanation on demand via Details in the preview and full list. Support mouse and keyboard interaction in English and Russian. Keep the note open during a refresh and collapse it on reopening.
+- Restore the indicator when author data changes and avoid redundant locale updates.
+- Add browser coverage for attachment placement, viewer panels and keyboard navigation. Retain the 1.1.4 server binaries, plugin ID, storage format, access rules and first-view timestamps.
+
+## 1.1.4
 
 - Keep the viewing indicator at the end of its paragraph after React replaces the message's own child nodes during an edit. Prepending a description to two newline-separated links could previously leave the indicator before the message text.
 - Add browser regression coverage for soft/hard line breaks, repeated edits, preservation of the paragraph and receipt control, and complex-block fallback.

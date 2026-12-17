@@ -12,6 +12,18 @@ const post='p'.repeat(26),uid='a'.repeat(26),channel='d'.repeat(26),reader=i=>St
 const stamp=Date.parse('2026-09-28T08:24:00Z');
 try {
  const page=await browser.newPage({viewport:{width:900,height:700},timezoneId:'Europe/Moscow'});
+ const expectDetails=async (panel,expanded,locale='en')=>{
+  const label=locale==='ru'?(expanded?'Скрыть':'Подробнее'):(expanded?'Hide':'Details');
+  const toggle=panel.locator('.mmseen-heading').getByRole('button',{name:label,exact:true});
+  const note=panel.locator('.mmseen-scope');
+  await toggle.waitFor();
+  assert.equal(await toggle.getAttribute('aria-expanded'),String(expanded));
+  assert.ok(await note.getAttribute('id'));
+  assert.equal(await toggle.getAttribute('aria-controls'),await note.getAttribute('id'));
+  assert.equal(await note.isVisible(),expanded);
+  return toggle;
+ };
+ const preview=page.locator('.mmseen-preview'),dialog=page.locator('dialog');
  await page.clock.install({time:new Date('2026-09-28T12:00:00Z')});
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/plugins/**',async route=>{
@@ -47,7 +59,9 @@ try {
  omit=false;await page.evaluate(()=>window.plugin.refreshVisible());await button.waitFor();
 
  await button.click();await page.locator('dialog h4').filter({hasText:'Not viewed yet'}).waitFor();
- assert.equal(await page.locator('dialog button').count(),0);
+ assert.equal(await page.locator('dialog .mmseen-close').count(),0);
+ await (await expectDetails(dialog,false)).press('Enter');
+ await expectDetails(dialog,true);
  assert.equal(await page.locator('dialog .mmseen-scope').innerText(),'Only views from Web/Desktop are counted. Mobile app views are not tracked due to Mattermost mobile architecture.');
  assert.equal(await page.locator('dialog .mmseen-list .mmseen-scope').count(),0);
  await page.keyboard.press('Escape');await page.locator('dialog').waitFor({state:'detached'});
@@ -56,7 +70,15 @@ try {
  await page.getByRole('button',{name:'Viewed by 3',exact:true}).waitFor();assert.equal(await button.innerText(),'3');assert.equal(await button.locator('svg').count(),1);assert.equal(await button.locator('svg').getAttribute('aria-hidden'),'true');assert.equal(await button.locator('svg').evaluate(el=>getComputedStyle(el).width),'18px');
  await page.mouse.move(10,10);await button.hover();await page.getByText('Читатель 0',{exact:true}).waitFor();await page.getByText('Today, 11:24',{exact:true}).waitFor();
  assert.equal(await page.locator('.mmseen-row').count(),3);assert.equal(await page.getByRole('button',{name:/Previous|Next|^Close$/}).count(),0);
- assert.equal(await page.locator('.mmseen-preview .mmseen-scope').isVisible(),true);
+ const compactHeight=await preview.evaluate(el=>el.offsetHeight);
+ const beforeDetails=offsets.length;
+ await (await expectDetails(preview,false)).click();
+ const hide=await expectDetails(preview,true);
+ assert.ok(await preview.evaluate(el=>el.offsetHeight)>compactHeight);
+ await hide.click();
+ await expectDetails(preview,false);
+ assert.equal(await preview.evaluate(el=>el.offsetHeight),compactHeight);
+ assert.equal(offsets.length,beforeDetails);
  assert.equal(await page.locator('.mmseen-row .mmseen-avatar, .mmseen-row img').first().evaluate(el=>getComputedStyle(el).width),'22px');
  count=4;await page.evaluate(post=>window.ws({data:{post_ids:[post]}}),post);
  await page.waitForFunction(()=>document.querySelectorAll('.mmseen-panel .mmseen-row').length===4);
@@ -71,6 +93,7 @@ try {
  await page.getByRole('button',{name:'Viewed by 5',exact:true}).waitFor();
  await page.mouse.move(10,10);await button.hover();
  await page.waitForFunction(()=>document.querySelectorAll('.mmseen-preview .mmseen-row').length===5);
+ await expectDetails(preview,false);
  assert.equal(await page.locator('.mmseen-show-all').count(),0);
  assert.equal(await page.locator('.mmseen-preview .mmseen-list').evaluate(el=>el.scrollHeight>el.clientHeight),false);
  const previewOffsets=offsets.length;count=70;
@@ -86,6 +109,7 @@ try {
  await page.keyboard.press('Enter');
  await page.waitForFunction(()=>document.querySelectorAll('dialog .mmseen-row').length===6);
  assert.equal(await page.locator('.mmseen-preview').count(),0);
+ await expectDetails(dialog,false);
  assert.equal(await page.locator('dialog').evaluate(el=>getComputedStyle(el).width),'460px');
  await page.keyboard.press('Escape');await page.locator('dialog').waitFor({state:'detached'});
  await page.waitForFunction(()=>document.activeElement===document.querySelector('.mmseen-check'));
@@ -99,6 +123,8 @@ try {
  await page.waitForFunction(()=>document.querySelectorAll('dialog .mmseen-row').length===70);
  await page.getByText('Читатель 69',{exact:true}).waitFor();assert.ok(offsets.includes(50));assert.ok(profileBatches.every(ids=>ids.length<=50));
  const times=await page.locator('dialog time').evaluateAll(nodes=>nodes.map(el=>Date.parse(el.dateTime)));assert.deepEqual(times,[...times].sort((a,b)=>a-b));
+ await (await expectDetails(dialog,false)).click();
+ await expectDetails(dialog,true);
  const headingTop=await page.locator('dialog .mmseen-heading').evaluate(el=>el.getBoundingClientRect().top);
  const scopeTop=await page.locator('dialog .mmseen-scope').evaluate(el=>el.getBoundingClientRect().top);
  await page.locator('dialog .mmseen-list').evaluate(el=>{el.scrollTop=500;});
@@ -118,12 +144,13 @@ try {
  await page.getByText('Читатель 70',{exact:true}).waitFor();
  assert.equal(await list.evaluate(el=>el===document.activeElement),true);
  assert.equal(await list.evaluate(el=>el.scrollTop),scroll);
+ await expectDetails(dialog,true);
  assert.deepEqual(profileBatches.slice(batchesBefore).flat(),[reader(70)]);
  assert.equal(await button.getAttribute('aria-expanded'),'true');
  assert.equal(await button.getAttribute('aria-controls'),await page.locator('dialog').getAttribute('id'));
  await page.mouse.click(5,5);await page.locator('dialog').waitFor({state:'detached'});
  fail=true;delay=250;await button.click();await page.getByRole('status').filter({hasText:'Loading viewers'}).waitFor();await page.getByRole('alert').waitFor();
- assert.equal(await page.locator('dialog .mmseen-scope').isVisible(),true);
+ await expectDetails(dialog,false);
  fail=false;delay=0;await page.getByRole('button',{name:'Retry',exact:true}).click();await page.locator('dialog .mmseen-row').first().waitFor();
  await page.keyboard.press('Escape');await page.locator('dialog').waitFor({state:'detached'});
  state='expired';count=0;await page.evaluate(post=>window.ws({data:{post_ids:[post]}}),post);
@@ -137,7 +164,11 @@ try {
  await page.evaluate(uid=>{window.state={...window.state,entities:{...window.state.entities,users:{...window.state.entities.users,profiles:{...window.state.entities.users.profiles,[uid]:{...window.state.entities.users.profiles[uid],locale:'ru'}}}}};window.subscribers.forEach(fn=>fn());},uid);
  await page.getByRole('button',{name:'Просмотрели: 3',exact:true}).waitFor();await button.click();
  await page.getByRole('dialog',{name:'Просмотрели',exact:true}).waitFor();await page.locator('dialog .mmseen-row').first().waitFor();
+ await (await expectDetails(dialog,false,'ru')).press('Space');
+ const hideRu=await expectDetails(dialog,true,'ru');
  assert.equal(await page.locator('dialog .mmseen-scope').innerText(),'Учитываются только просмотры в Web/Desktop. Просмотры из мобильных приложений не учитываются из-за ограничений архитектуры Mattermost.');
+ await hideRu.press('Enter');
+ await expectDetails(dialog,false,'ru');
  assert.match(await page.locator('dialog time').first().getAttribute('aria-label'),/Первая регистрация/);
  assert.equal(await page.locator('dialog time').first().innerText(), 'Сегодня, 11:24');
  await page.screenshot({path:`${root}/docs/ui-1.0.2-today.png`});
@@ -149,6 +180,28 @@ try {
  await page.getByRole('alert').waitFor();assert.equal(await page.locator('dialog .mmseen-row').count(),0);
  fail=false;await page.getByRole('button',{name:'Повторить',exact:true}).click();await page.locator('dialog .mmseen-row').first().waitFor();
  await page.keyboard.press('Escape');await page.locator('dialog').waitFor({state:'detached'});
+ // One reader, dark theme and a message near the lower right edge.
+ count=1;await page.evaluate(post=>window.ws({data:{post_ids:[post]}}),post);
+ await page.getByRole('button',{name:'Просмотрели: 1',exact:true}).waitFor();
+ await page.mouse.move(10,10);await button.hover();
+ await preview.getByRole('heading',{name:'Просмотрели: 1',exact:true}).waitFor();
+ const showRu=await expectDetails(preview,false,'ru');
+ assert.ok(await preview.evaluate(el=>el.offsetHeight<100));
+ await showRu.click();
+ await expectDetails(preview,true,'ru');
+ await page.waitForFunction(()=>{const r=document.querySelector('.mmseen-preview')?.getBoundingClientRect();return r && r.left>=0 && r.top>=0 && r.bottom<=innerHeight && r.right<=innerWidth;});
+ await page.mouse.move(10,10);await preview.waitFor({state:'detached',timeout:2000});
+ await button.hover();await expectDetails(preview,false,'ru');
+ // Expanding must not flip the preview across the anchor and dismiss it.
+ await page.evaluate(()=>document.querySelector('.post-message__text').parentElement.style.bottom='90px');
+ await button.hover();await showRu.click();
+ await page.clock.runFor(300);
+ await expectDetails(preview,true,'ru');
+ await page.mouse.move(10,10);await preview.waitFor({state:'detached',timeout:2000});
+ await button.hover();await showRu.focus();await showRu.press('Enter');
+ await page.mouse.move(10,10);await page.clock.runFor(300);
+ await expectDetails(preview,true,'ru');
+ await page.keyboard.press('Escape');await preview.waitFor({state:'detached'});
  // React keeps the paragraph but replaces its own children when a description
  // is prepended to two links. The portal must remain after the host's content.
  for (const hardBreak of [false,true]) {
@@ -175,5 +228,5 @@ try {
  assert.equal(await button.innerText(),'');assert.equal(await button.locator('svg').count(),1);
  await page.evaluate(()=>{ReactDOM.unmountComponentAtNode(document.getElementById('app'));window.plugin.uninitialize();});
  assert.equal(await page.locator('.mmseen-inline').count(),0);assert.deepEqual(errors,[]);
- console.log(JSON.stringify({result:'PASS',scope:'R1 reconnect recovery, refresh scroll/focus/profile cache, aria-controls/expanded, ru/en locale and denied clear, live viewer refresh and expired state, empty tooltip/dialog, inline group count, names and first-view time, 3 viewers complete, 70 viewers scroll/auto-load, profile batches, sorting, loading/error/retry, dark/light, keyboard/ESC/focus return/outside click, soft/hard-break links with prepended description and repeated edits, same paragraph/receipt, complex-block fallback, edit/DM/cleanup',offsets}));
+ console.log(JSON.stringify({result:'PASS',scope:'Collapsible viewer details (ru/en, preview and dialog, mouse, Enter and Space, reset and refresh, one reader near viewport edge), R1 reconnect recovery, refresh scroll/focus/profile cache, aria-controls/expanded, ru/en locale and denied clear, live viewer refresh and expired state, empty tooltip/dialog, inline group count, names and first-view time, 3 viewers complete, 70 viewers scroll/auto-load, profile batches, sorting, loading/error/retry, dark/light, keyboard/ESC/focus return/outside click, soft/hard-break links with prepended description and repeated edits, same paragraph/receipt, complex-block fallback, edit/DM/cleanup',offsets}));
 } finally {await browser.close();server.close();}

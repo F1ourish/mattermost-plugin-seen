@@ -74,6 +74,8 @@ const css = `
 .mmseen-anchor{display:block;min-height:1px;font-size:12px;line-height:18px}
 .mmseen-anchor-inline{height:0;min-height:0;line-height:0}
 .mmseen-inline{display:inline;white-space:nowrap;margin-inline-start:4px}
+.mmseen-after-files{display:block;position:relative;clear:both;height:18px;margin-inline-start:0;line-height:0;pointer-events:none}
+.mmseen-after-files>.mmseen-check{position:absolute;left:var(--mmseen-left,0);top:var(--mmseen-top,0);width:max-content;pointer-events:auto}
 .mmseen-check{display:inline-flex;align-items:center;gap:3px;vertical-align:baseline;border:0;background:transparent;padding:0 2px;color:#4a9ddd;color:color-mix(in srgb,#55ace3 85%,var(--center-channel-color,#3f4350) 15%);cursor:pointer;font-size:12px;line-height:18px;white-space:nowrap}
 .mmseen-check-icon{display:block;width:18px;height:12px;flex:none;overflow:visible}
 .mmseen-check-count{font-variant-numeric:tabular-nums}
@@ -89,7 +91,10 @@ const css = `
 .mmseen-panel.mmseen-full[open]{width:460px;max-height:min(640px,calc(100vh - 32px));display:flex;flex-direction:column;overflow:hidden;padding:14px}
 .mmseen-full .mmseen-heading{flex-shrink:0;padding-bottom:8px;border-bottom:1px solid rgba(var(--center-channel-color-rgb,63,67,80),.16)}
 .mmseen-full .mmseen-list{max-height:min(520px,65vh);min-height:0;flex:0 1 auto}
-.mmseen-scope{flex-shrink:0;margin:8px 0 0;padding-top:6px;border-top:1px solid rgba(var(--center-channel-color-rgb,63,67,80),.16);font-size:11px;line-height:16px;color:rgba(var(--center-channel-color-rgb,63,67,80),.75)}
+.mmseen-panel .mmseen-details-toggle{margin-inline-start:auto;flex-shrink:0;padding:1px 2px;font:inherit;font-size:12px;line-height:18px}
+.mmseen-details-toggle:hover,.mmseen-details-toggle:focus-visible{text-decoration:underline}
+.mmseen-scope[hidden]{display:none}
+.mmseen-scope{flex-shrink:0;max-height:30vh;overflow-y:auto;overscroll-behavior:contain;margin:8px 0 0;padding-top:6px;border-top:1px solid rgba(var(--center-channel-color-rgb,63,67,80),.16);font-size:11px;line-height:16px;color:rgba(var(--center-channel-color-rgb,63,67,80),.75)}
 `;
 
 class SeenPlugin {
@@ -354,10 +359,18 @@ class SeenPlugin {
 }
 function useLocale(plugin: SeenPlugin) {
   const [locale, setLocale] = useState(plugin.locale);
-  useEffect(
-    () => plugin.store.subscribe(() => setLocale(plugin.locale())),
-    [plugin],
-  );
+  useEffect(() => {
+    // Don't dispatch a no-op locale update ahead of the post listener.
+    // In an unbatched host it can consume a change in post ownership.
+    let previous = plugin.locale();
+    return plugin.store.subscribe(() => {
+      const current = plugin.locale();
+      if (current !== previous) {
+        previous = current;
+        setLocale(current);
+      }
+    });
+  }, [plugin]);
   return locale;
 }
 function Attachment({
@@ -456,9 +469,11 @@ function Attachment({
   const leave = () => {
     clearTimeout(closeTimer.current);
     closeTimer.current = setTimeout(() => {
+      // Only keyboard focus should keep a preview pinned after the mouse leaves.
+      const focused = document.activeElement;
       if (
-        !panel.current?.contains(document.activeElement) &&
-        document.activeElement !== button.current
+        !focused?.matches(":focus-visible") ||
+        (!panel.current?.contains(focused) && focused !== button.current)
       )
         setHover(false);
     }, 180);
@@ -743,6 +758,8 @@ function ViewerContent({
   const locale = useLocale(plugin);
   const text = (key: TextKey) => translate(locale, key);
   const preview = Boolean(onShowAll);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsId] = useState(() => `mmseen-scope-${++plugin.panelSequence}`);
   const { page, error, loading, more, retry } = useViewers(
     plugin,
     id,
@@ -783,6 +800,15 @@ function ViewerContent({
                   : text("empty")
             : text("viewers")}
         </h4>
+        <button
+          type="button"
+          className="mmseen-details-toggle"
+          aria-expanded={detailsOpen}
+          aria-controls={detailsId}
+          onClick={() => setDetailsOpen((open) => !open)}
+        >
+          {text(detailsOpen ? "hideDetails" : "details")}
+        </button>
         {close && Boolean(page?.count) && (
           <button
             className="mmseen-close"
@@ -837,7 +863,12 @@ function ViewerContent({
         )}
         {page?.saturated && <small>{text("limit")}</small>}
       </>
-      <p className="mmseen-scope" role="note">
+      <p
+        id={detailsId}
+        className="mmseen-scope"
+        role="note"
+        hidden={!detailsOpen}
+      >
         {text("clientScope")}
       </p>
     </>
@@ -867,14 +898,14 @@ function Hover({
       const r = anchor.getBoundingClientRect();
       const h = panelRef.current?.offsetHeight || 100;
       const width = panelRef.current?.offsetWidth || 300;
+      // Keep the preview on the same side of the anchor when details expand.
+      const below = window.innerHeight - r.bottom >= r.top;
       setPos({
         left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
         top: Math.max(
           8,
           Math.min(
-            r.bottom + h + 12 <= window.innerHeight
-              ? r.bottom + 4
-              : r.top - h - 4,
+            below ? r.bottom + 4 : r.top - h - 4,
             window.innerHeight - h - 8,
           ),
         ),
